@@ -1,4 +1,6 @@
-# RabbitMQ: se usa el servicio externo configurado en RABBITMQ_URI (.env), no forma parte de este stack.
+# RabbitMQ: servicio externo configurado en RABBITMQ_URI dentro de Infisical.
+# Todas las variables de la aplicación viven en Infisical; aquí solo se reenvía
+# el bloque bootstrap INFISICAL_* sin defaults hardcodeados que pisen secretos.
 services:
   clamav:
     image: clamav/clamav:1.4
@@ -11,26 +13,25 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "${PORT:-3000}:3000"
+      - "${PORT:-3000}:${PORT:-3000}"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
-      PORT: "${PORT}"
-      APP_BASE_URL: "${APP_BASE_URL}"
-      META_VERIFY_TOKEN: "${META_VERIFY_TOKEN}"
-      META_APP_SECRET: "${META_APP_SECRET}"
-      RABBITMQ_URI: "${RABBITMQ_URI}"
-      RABBITMQ_RECONNECT_SECONDS: "${RABBITMQ_RECONNECT_SECONDS:-5}"
-      RABBITMQ_HEARTBEAT_INTERVAL_SECONDS: "${RABBITMQ_HEARTBEAT_INTERVAL_SECONDS:-30}"
-      CLAMAV_HOST: clamav
-      CLAMAV_PORT: "3310"
-      WHATSAPP_PHONE_NUMBER_ID: "${WHATSAPP_PHONE_NUMBER_ID}"
-      WHATSAPP_GRAPH_API_TOKEN: "${WHATSAPP_GRAPH_API_TOKEN}"
-      WHATSAPP_GRAPH_API_VERSION: "${WHATSAPP_GRAPH_API_VERSION}"
-      META_PAGE_ID: "${META_PAGE_ID}"
-      META_PAGE_ACCESS_TOKEN: "${META_PAGE_ACCESS_TOKEN}"
-      INSTAGRAM_PAGE_ID: "${INSTAGRAM_PAGE_ID}"
-      META_GRAPH_API_VERSION: "${META_GRAPH_API_VERSION}"
+      - INFISICAL_CLIENT_ID
+      - INFISICAL_CLIENT_SECRET
+      - INFISICAL_PROJECT_ID
+      - INFISICAL_PROJECT_SLUG
+      - INFISICAL_ENV
+      - INFISICAL_ENVIRONMENT
+      - INFISICAL_PATH
+      - INFISICAL_SECRET_PATH
+      - INFISICAL_DOMAIN
+      - INFISICAL_RECURSIVE
+      - INFISICAL_OVERRIDE_ENV
+      - INFISICAL_TIMEOUT_SECONDS
+      - INFISICAL_CA_CERT_PATH
+      - INFISICAL_CA_CERT
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

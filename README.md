@@ -56,18 +56,19 @@ El sistema es agnóstico al canal de origen: abstrae las diferencias de las APIs
 ```plaintext
 meta_data_arrive/
 ├── src/
-│   ├── app.module.ts
-│   ├── common/                 → DTOs y Tipos (NormalizedMessageDto)
-│   ├── config/                 → Variables y validaciones de entorno (Joi)
-│   ├── modules/
-│   │   ├── media-handler/      → Descarga por streams, Magic Bytes y ClamAV
-│   │   ├── meta-outbound/      → Servicios de envío de mensajes hacia Meta
-│   │   ├── meta-webhook/       → Recepción de eventos y verificación de tokens
-│   │   ├── normalizer/         → Estandarización de WhatsApp, Messenger e IG
-│   │   └── rabbitmq/           → Integración de message broker y enrutamiento
-│   └── main.ts                 → Bootstrap y configuración de recursos estáticos
-├── uploads/                    → Volumen para persistencia de archivos multimedia
-├── .env.template
+│   ├── app.module.ts
+│   ├── common/                 → DTOs y Tipos (NormalizedMessageDto)
+│   ├── config/                 → Bootstrap obligatorio de Infisical y validación de entorno
+│   ├── modules/
+│   │   ├── media-handler/      → Descarga por streams, Magic Bytes y ClamAV
+│   │   ├── meta-outbound/      → Servicios de envío de mensajes hacia Meta
+│   │   ├── meta-webhook/       → Recepción de eventos y verificación de tokens
+│   │   ├── normalizer/         → Estandarización de WhatsApp, Messenger e IG
+│   │   └── rabbitmq/           → Integración de message broker y enrutamiento
+│   └── main.ts                 → Bootstrap Infisical + NestJS y recursos estáticos
+├── docs/operations/infisical.md → Guía operativa de Infisical (local y producción)
+├── uploads/                    → Volumen para persistencia de archivos multimedia
+├── .env.example
 ├── docker-compose.yml
 ├── Dockerfile
 └── package.json
@@ -91,43 +92,25 @@ I -->|incoming_whatsapp / etc.| J[Consumidor: Agentes IA / LLM]
 ```
 ---
 
-# ⚙️ Configuración del Entorno
+# ⚙️ Configuración del Entorno (Infisical obligatorio)
 
-## 1) ⚙️ Archivo .env
-💻 Aplicación y Puerto
+Este servicio gestiona **todas** sus variables de entorno de aplicación de forma obligatoria mediante **Infisical** (SDK nativo `@infisical/sdk` con **Universal Auth / Machine Identity**). No existe fallback a `.env` sin Infisical ni valor por defecto hacia Infisical Cloud.
 
-PORT=3000
+## 1) ⚙️ Archivo `.env` (solo bloque bootstrap de Infisical)
 
---------------------------------------------------------
-### 🌍 URL PÚBLICA (Ngrok o Producción)
---------------------------------------------------------
-IMPORTANTE: Esta URL es necesaria para recibir webhooks de Meta
-y para generar la URL pública de los archivos estáticos almacenados.
+En desarrollo local y en producción, el archivo `.env` (o las variables inyectadas al contenedor/servicio) **solo necesita el bloque de 6 variables `INFISICAL_*`**. El resto de variables vive en Infisical y se carga automáticamente al arrancar el proceso:
 
-APP_BASE_URL=https://tu-dominio-seguro.com
+```env
+INFISICAL_CLIENT_ID=<client-id-machine-identity>
+INFISICAL_CLIENT_SECRET=<client-secret-machine-identity>
+INFISICAL_PROJECT_ID=<project-id-o-slug>
+INFISICAL_ENV=dev
+INFISICAL_PATH=/
+INFISICAL_DOMAIN=http://127.0.0.1:8088
+```
 
---------------------------------------------------------
-### 🟢 WEBHOOKS & SEGURIDAD META
---------------------------------------------------------
-META_VERIFY_TOKEN=token_manual_para_webhook_super_seguro
-
-META_APP_SECRET=secreto_de_la_app_en_meta_developers
-
---------------------------------------------------------
-### 🐇 MESSAGE BROKER (RabbitMQ)
---------------------------------------------------------
-RABBITMQ_URI=amqp://usuario:password@tu-servidor-rabbitmq:5672
-
---------------------------------------------------------
-### 📱 CREDENCIALES CANALES (WhatsApp / Page)
---------------------------------------------------------
-WHATSAPP_PHONE_NUMBER_ID=id_del_numero_de_whatsapp
-
-WHATSAPP_GRAPH_API_TOKEN=token_permanente_del_usuario_del_sistema
-
-META_PAGE_ID=id_de_la_pagina_facebook
-
-META_PAGE_ACCESS_TOKEN=token_de_pagina_facebook
+- Consulta [.env.example](.env.example) para ver el listado completo de variables `# Obligatorias`, `# Opcionales` y `# Configuraciones` que deben existir en Infisical.
+- Consulta la guía operativa completa en [docs/operations/infisical.md](docs/operations/infisical.md) para arquitectura de servidores independientes (local `dev` vs producción), CA privada, despliegue en servidores dedicados y troubleshooting.
 
 ## 2) ☁️ Configuración en Meta for Developers
 
@@ -160,12 +143,12 @@ Para operar en producción con clientes reales, deberás solicitar la aprobació
 
 # 🐳 Ejecución con Docker
 
-El despliegue está contenerizado para garantizar el aislamiento del motor antivirus (ClamAV) y la aplicación NestJS.
+El despliegue está contenerizado para garantizar el aislamiento del motor antivirus (ClamAV) y la aplicación NestJS. La imagen de producción no incluye la CLI de Infisical ni secretos en disco; únicamente reenvía las variables `INFISICAL_*` desde `.env` o el entorno del host.
 
 Ejecutar:
 
-```Bash
-docker-compose up -d --build
+```bash
+docker compose up -d --build
 ```
 El proceso:
 

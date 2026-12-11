@@ -9,12 +9,13 @@ import { MetaOutboundModule } from './modules/meta-outbound/meta-outbound.module
 
 @Module({
   imports: [
-    // 1. Configuración global centralizada y validada
+    // 1. Configuración global centralizada y validada (poblada obligatoriamente por Infisical)
     ConfigModule.forRoot({
       isGlobal: true,
+      ignoreEnvFile: true,
       validate,
     }),
-    
+
     // 2. Infraestructura Global
     RabbitmqModule,
 
@@ -22,7 +23,7 @@ import { MetaOutboundModule } from './modules/meta-outbound/meta-outbound.module
     NormalizerModule,
     /** Envío WhatsApp / Messenger / Instagram (Graph API); la entrada sigue siendo el webhook. */
     MetaOutboundModule,
-    
+
     // 4. Módulos de Entrada/Salida (Endpoints y Workers)
     MetaWebhookModule,
   ],

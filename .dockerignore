@@ -2,8 +2,8 @@ node_modules
 dist
 .git
 .env
+.env.prod
 .env.*
-!.env.template
 coverage
 *.md
 .vscode
